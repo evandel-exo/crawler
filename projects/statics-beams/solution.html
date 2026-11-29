@@ -1,0 +1,65 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>פתרון – כוחות פנימיים בקורות</title>
+<style>@page{size:A4;margin:13mm 15mm}body{font-family:"DejaVu Sans",Arial,sans-serif;font-size:10.5pt;line-height:1.5;color:#222}
+h1{font-size:18pt;margin:0 0 4pt}h2{font-size:14pt;color:#8a6a2e;margin:12pt 0 4pt;border-bottom:1px solid #ccc}h3{font-size:11.5pt;margin:8pt 0 2pt}
+.eq{direction:ltr;text-align:left;font-family:"DejaVu Sans Mono",monospace;font-size:9.8pt;background:#f6f3ec;padding:4pt 8pt;border-radius:3px;margin:3pt 0;white-space:pre}
+table{border-collapse:collapse;margin:4pt 0;direction:ltr}td,th{border:1px solid #bbb;padding:2pt 7pt;text-align:center;font-size:9.5pt}th{background:#eee}
+img{width:100%;margin:4pt 0}.pb{break-before:page}.note{color:#555;font-size:9.5pt}</style></head><body>
+<h1>פתרון – כוחות פנימיים, מהלכי גזירה ומומנט</h1>
+<p class="note">מוסכמת סימנים: כוחות כלפי מעלה חיוביים. V(x) = סכום הכוחות האנכיים משמאל לחתך. M(x) = מומנט החלק השמאלי סביב החתך; מומנט חיובי = כפיפה עם מתיחה בסיב התחתון. בדיאגרמות V ו-M חיובי מצויר למעלה. כל הערכים נבדקו: האינטגרל של V נותן בדיוק את M, ו-M = 0 בקצוות.</p>
+
+<h2>תרגיל 1</h2>
+<p>סמך נייח A ב-x=3, סמך נייד B ב-x=11. עומסים: 30kN ב-x=0, עומס מפורס 15kN/m בין x=4 ל-x=8 (שקול 60kN ב-x=6), 20kN ב-x=9.</p>
+<h3>ריאקציות</h3>
+<div class="eq">ΣM_A = 0:  R_B·8 − 60·3 − 20·6 + 30·3 = 0  →  R_B = 210/8 = 26.25 kN ↑
+ΣF_y = 0:  R_A + R_B = 30 + 60 + 20 = 110   →  R_A = 83.75 kN ↑</div>
+<h3>סעיף 1 – שיטת החתכים</h3>
+<div class="eq">0 ≤ x < 3 :  V = −30                M = −30x
+3 < x < 4 :  V = 53.75              M = −30x + 83.75(x−3) = 53.75x − 251.25
+4 < x < 8 :  V = 113.75 − 15x       M = 53.75x − 251.25 − 7.5(x−4)²
+8 < x < 9 :  V = −6.25              M = 53.75x − 251.25 − 60(x−6) = −6.25x + 108.75
+9 < x < 11:  V = −26.25             M = −6.25x + 108.75 − 20(x−9) = −26.25x + 288.75</div>
+<p>בתחום 4–8: V = 0 ב-x = 113.75/15 = 7.583 מ' → M<sub>max</sub> = 60.05 kNm.</p>
+<h3>סעיף 2 – שיטת השטחים</h3>
+<p>M בנקודה = M בנקודה הקודמת + השטח מתחת לדיאגרמת V ביניהן. קפיצה ב-V = כוח מרוכז.</p>
+<table><tr><th>קטע</th><th>שטח V</th><th>M בסוף הקטע</th></tr>
+<tr><td>0–3</td><td>−30·3 = −90</td><td>M(3) = −90</td></tr>
+<tr><td>3–4</td><td>53.75·1 = 53.75</td><td>M(4) = −36.25</td></tr>
+<tr><td>4–7.583</td><td>53.75·3.583/2 = 96.30</td><td>M(7.583) = 60.05 (מקסימום)</td></tr>
+<tr><td>7.583–8</td><td>−6.25·0.417/2 = −1.30</td><td>M(8) = 58.75</td></tr>
+<tr><td>8–9</td><td>−6.25·1 = −6.25</td><td>M(9) = 52.50</td></tr>
+<tr><td>9–11</td><td>−26.25·2 = −52.50</td><td>M(11) = 0 ✓</td></tr></table>
+<img src="ex1.png">
+
+<h2 class="pb">תרגיל 2 – שיטת השטחים</h2>
+<h3>קורה א' – שלושה כוחות של 10kN</h3>
+<div class="eq">ΣM_A = 0:  R_B·7 = 10·(1+3+5) = 90  →  R_B = 12.857 kN ↑,   R_A = 30 − 12.857 = 17.143 kN ↑</div>
+<table><tr><th>קטע</th><th>V</th><th>שטח V</th><th>M בסוף הקטע</th></tr>
+<tr><td>0–1</td><td>17.143</td><td>17.143</td><td>M(1) = 17.14</td></tr>
+<tr><td>1–3</td><td>7.143</td><td>14.286</td><td>M(3) = 31.43 (מקסימום, V מחליף סימן)</td></tr>
+<tr><td>3–5</td><td>−2.857</td><td>−5.714</td><td>M(5) = 25.71</td></tr>
+<tr><td>5–7</td><td>−12.857</td><td>−25.714</td><td>M(7) = 0 ✓</td></tr></table>
+<img src="ex2a.png">
+
+<h3 class="pb">קורה ב' – זיזים בשני הצדדים</h3>
+<p>30kN כלפי מטה בקצה השמאלי (x=0), 30kN כלפי מעלה בקצה הימני (x=7). סמכים ב-x=1 וב-x=6.</p>
+<div class="eq">ΣM_A = 0:  R_B·5 + 30·1 + 30·6 = 0  →  R_B = −42  (כלומר 42 kN כלפי מטה ↓)
+ΣF_y = 0:  R_A + R_B − 30 + 30 = 0  →  R_A = 42 kN ↑</div>
+<table><tr><th>קטע</th><th>V</th><th>שטח V</th><th>M בסוף הקטע</th></tr>
+<tr><td>0–1</td><td>−30</td><td>−30</td><td>M(1) = −30</td></tr>
+<tr><td>1–6</td><td>+12</td><td>+60</td><td>M(6) = +30</td></tr>
+<tr><td>6–7</td><td>−30</td><td>−30</td><td>M(7) = 0 ✓</td></tr></table>
+<p class="note">שני הכוחות יוצרים זוג כוחות, ולכן הריאקציות שוות והפוכות. M חוצה את האפס ב-x = 3.5.</p>
+<img src="ex2b.png">
+
+<h3 class="pb">קורה ג' – עומס מפורס, כוח באמצע וזיז</h3>
+<p>עומס 10kN/m בין x=0 ל-x=4 (שקול 40kN ב-x=2), 20kN ב-x=8, סמך נייד ב-x=11, 40kN בקצה הזיז x=14.</p>
+<div class="eq">ΣM_A = 0:  R_B·11 = 40·2 + 20·8 + 40·14 = 800  →  R_B = 72.727 kN ↑
+ΣF_y = 0:  R_A = 40 + 20 + 40 − 72.727 = 27.273 kN ↑</div>
+<table><tr><th>קטע</th><th>V</th><th>שטח V</th><th>M בסוף הקטע</th></tr>
+<tr><td>0–2.727</td><td>27.273 → 0</td><td>27.273·2.727/2 = 37.19</td><td>M(2.727) = 37.19 (מקסימום חיובי)</td></tr>
+<tr><td>2.727–4</td><td>0 → −12.727</td><td>−12.727·1.273/2 = −8.10</td><td>M(4) = 29.09</td></tr>
+<tr><td>4–8</td><td>−12.727</td><td>−50.91</td><td>M(8) = −21.82</td></tr>
+<tr><td>8–11</td><td>−32.727</td><td>−98.18</td><td>M(11) = −120 (מקסימום שלילי, מעל הסמך)</td></tr>
+<tr><td>11–14</td><td>+40</td><td>+120</td><td>M(14) = 0 ✓</td></tr></table>
+<img src="ex2c.png">
+</body></html>
