@@ -196,5 +196,5 @@ text(s, Inches(6.9), TOP, Inches(5.9), BODY_H, [
 s = slide("רפרנסים לשפת הגרפיקה")
 grid(s, ["im-034-098.jpg", "im-034-099.jpg", "im-034-100.jpg"], Inches(0.5), TOP, Inches(12.3), BODY_H, 3)
 
-out = HERE / "מרכז-הכרמל-מצגת.pptx"
+out = HERE / "מרכז-הכרמל-מצגת-v2.pptx"
 prs.save(out); print("saved", len(prs.slides))
