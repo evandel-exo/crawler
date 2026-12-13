@@ -141,6 +141,15 @@ pic(s, "page-28.jpg", Inches(6.7), TOP, Inches(6.1), BODY_H)
 s = slide("מצב קיים מול מצב מוצע 1:250", "סככה שקופה מעל החצר, המשך הגריד הקיים")
 pic(s, "page-27.jpg", Inches(0.5), TOP, Inches(12.3), BODY_H)
 
+# 10b — proposed section through the nursery + connection detail
+s = slide("חתך מצב מוצע דרך המשתלה 1:250", "הפרגולה השקופה מעל המשתלה והחיבור שלה לבניין")
+pic(s, "nursery-section-1-250.png", Inches(0.5), TOP, Inches(12.3), Inches(2.6))
+pic(s, "detail-1-connection-1-20.png", Inches(0.5), Inches(4.4), Inches(5.6), Inches(2.6))
+text(s, Inches(6.4), Inches(4.4), Inches(6.4), Inches(2.6), [
+    "החיבור לבניין (פרט 1)", "• הקצה הגבוה של המסבך נשען על זווית פלדה המעוגנת לקיר הבטון הקיים – בלי עמוד צמוד לבניין.",
+    "• גג הפוליקרבונט ממשיך עד הקיר, ופח איטום עולה ונכנס מתחת לקופינג של הגג הקיים.",
+    "• מתחת: שולחנות משתלה, עצים בעציצים גדולים ומעבר פתוח."], 15, True)
+
 # 11 — Urban Garden
 s = slide("השראה: Urban Garden", "taller paralelo + HRBT, מקסיקו סיטי, 2018")
 pic(s, "im-025-077.jpg", Inches(6.9), TOP, Inches(5.9), Inches(3.4))
@@ -196,5 +205,5 @@ text(s, Inches(6.9), TOP, Inches(5.9), BODY_H, [
 s = slide("רפרנסים לשפת הגרפיקה")
 grid(s, ["im-034-098.jpg", "im-034-099.jpg", "im-034-100.jpg"], Inches(0.5), TOP, Inches(12.3), BODY_H, 3)
 
-out = HERE / "מרכז-הכרמל-מצגת-v2.pptx"
+out = HERE / "מרכז-הכרמל-מצגת-v3.pptx"
 prs.save(out); print("saved", len(prs.slides))
