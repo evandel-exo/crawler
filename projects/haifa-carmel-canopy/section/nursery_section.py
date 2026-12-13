@@ -17,27 +17,41 @@ ImageDraw.Draw(img).rectangle((1000, 50, 1300, 110), fill="white")   # old "exis
 W, H = img.size
 ext = (-X0 / PX, (W - X0) / PX, -(H - Y0) / PX, Y0 / PX)              # image extent in metres
 
-LOW, HIGH, BEAM = 5.6, 6.95, 0.40
+COL_TOP, LOW, HIGH, BEAM = 7.3, 5.6, 6.95, 0.24
 ROOF = (Y0 - 220) / PX                           # existing roof of the commercial block (~+7.4)
-# from the 12.12 ground-floor plan: column rows every ~3.0 m along the section line, first 2.5 m from the
-# café wall, roof edge 29.5 m out; across the section the columns are 7.0 m apart (seen beyond the cut)
-COLS = [-2.51, -5.53, -8.56, -11.35, -14.37, -17.40, -20.42, -23.44, -26.46]
+# Urban Garden system (ArchDaily): sawtooth glulam trusses with a steel cable and 5 struts, blade columns.
+# Columns stand on every third column row of the 12.12 floor-1 plan (rows ~3 m apart), so the truss
+# spans are ~9 m; the first truss rests on the building wall, the roof ends 29.5 m out.
+COLS = [-8.56, -17.40, -26.46]
 EDGE = -29.5
+CABLE = [(0.03, .30), (.13, .60), (.32, 1.05), (.51, 1.20), (.69, 1.03), (.88, .57), (.97, .10)]
 WOOD, STEEL, POLY, INK = "#c9965f", "#222", "#59b7d9", "#222"
-top = lambda x: HIGH + (HIGH - LOW) * x / -EDGE   # roof falls from the building (+6.95) to the far edge (+5.60)
+
+
+def bays():
+    xs = [EDGE] + sorted(COLS) + [0.0]
+    return list(zip(xs, xs[1:]))
 
 
 def pergola(ax, lw=0.8):
-    for x in COLS:                                                   # glulam columns with black steel plates
-        ax.add_patch(Rectangle((x - .1, 0), .2, top(x) - BEAM, fc=WOOD, ec=INK, lw=lw))
-        for y0, h in ((0, .35), (top(x) - BEAM - .45, .45)):
+    for x in COLS:                                                   # glulam blade columns, steel plates
+        ax.add_patch(Rectangle((x - .1, 0), .2, COL_TOP, fc=WOOD, ec=INK, lw=lw))
+        for y0, h in ((0, .35), (LOW - .45, .5), (HIGH - .3, .5)):
             ax.add_patch(Rectangle((x - .14, y0), .28, h, fc=STEEL, ec=STEEL, lw=0))
-        ax.add_patch(Rectangle((x - .1, top(x) - BEAM), .2, BEAM, fc=WOOD, ec=INK, lw=lw, hatch="////"))   # cross beam (cut)
-    ax.add_patch(Polygon([(EDGE, top(EDGE)), (0, HIGH), (0, HIGH - BEAM), (EDGE, top(EDGE) - BEAM)],
-                         fc=WOOD, ec=INK, lw=lw, alpha=.55))                                   # main beam along the row (seen)
-    ax.plot([EDGE, 0], [top(EDGE) + .15, HIGH + .15], color=POLY, lw=lw * 2.4)                 # polycarbonate
-    ax.add_patch(Rectangle((EDGE - .3, top(EDGE) - .1), .3, .28, fc="none", ec=STEEL, lw=lw))  # gutter at the low edge
-    ax.plot([EDGE - 2, 0], [0, 0], color=INK, lw=1.2)                                          # ground under the nursery
+    for a, b in bays():
+        xa, xb = a + (.1 if a in COLS else 0), b - (.1 if b in COLS else .05)
+        lo = LOW if a in COLS else HIGH - (HIGH - LOW) * (b - a) / abs(COLS[1] - COLS[0])   # short cantilever at the far edge
+        top = lambda t: lo + (HIGH - lo) * t
+        ax.add_patch(Polygon([(xa, lo), (xb, HIGH), (xb, HIGH - BEAM), (xa, lo - BEAM)], fc=WOOD, ec=INK, lw=lw))
+        if a in COLS:                                                # cable + struts only on the full bays
+            pts = [(xa, lo - BEAM - .05)] + [(xa + (xb - xa) * t, top(t) - BEAM - d) for t, d in CABLE] + [(xb, HIGH - BEAM - .05)]
+            ax.plot(*zip(*pts), color="#666", lw=lw * .8)
+            for t, d in CABLE[1:-1]:
+                x = xa + (xb - xa) * t
+                ax.plot([x, x], [top(t) - BEAM, top(t) - BEAM - d], color=INK, lw=lw)
+        ax.plot([xa + (.3 if a in COLS else 0), xb], [lo + .15, HIGH + .15], color=POLY, lw=lw * 2.2)   # polycarbonate
+        ax.add_patch(Rectangle((xa, lo - .05), .3, .25, fc="none", ec=STEEL, lw=lw))                    # gutter at the low end
+    ax.plot([EDGE - 2, 0], [0, 0], color=INK, lw=1.2)
 
 
 def nursery(ax):
@@ -67,12 +81,12 @@ pergola(ax)
 nursery(ax)
 ax.add_patch(Circle((0, HIGH - .1), 1.1, fill=False, ec="#c0392b", lw=1.2, ls="--"))   # connection detail call-out
 ax.text(.6, HIGH + 1.1, "1", color="#c0392b", fontsize=11, weight="bold")
-for y, s, dy in ((top(EDGE), "+5.60", 0), (HIGH, "+6.95", 0)):
+for y, s, dy in ((LOW, "+5.60", 0), (HIGH, "+6.95", 0)):
     xx = EDGE - 1.2 if y < 6 else 1.2
     ax.plot([xx - .5, xx + .5], [y, y], color=INK, lw=.6)
     ax.text(xx - .6 if y < 6 else xx + .6, y, s, fontsize=7, ha="right" if y < 6 else "left", va="center")
 ax.text(-14.7, -3.2, "משתלה ואזור אירועים מקורה – פרגולה שקופה (29.5 מ')", fontsize=9, ha="center")
-ax.text(-14.7, -4.6, "עמודי עץ כל ~3 מ' לפי תכנית קומה 1 · קורות עץ למינציה · גג פוליקרבונט", fontsize=7.5, ha="center", color="#555")
+ax.text(-14.7, -4.6, "מערכת Urban Garden: עמודי עץ למינציה · מסבכי \"שן מסור\" עם כבל פלדה · גג פוליקרבונט", fontsize=7.5, ha="center", color="#555")
 ax.set_xlim(-33, ext[1]); ax.set_ylim(-5.4, ext[3]); ax.set_aspect("equal"); ax.axis("off")
 ax.text(ext[1] - 2, ext[3] - 2, "חתך A-A – מצב מוצע דרך המשתלה 1:250", fontsize=14, ha="right", va="top")
 fig.savefig(HERE / "nursery-section-1-250.png", dpi=300, bbox_inches="tight", facecolor="white")
@@ -85,11 +99,11 @@ ax.add_patch(Rectangle((0, 4.6), .3, ROOF - 4.6, fc="#e6e6e6", ec=INK, lw=1.2, h
 ax.add_patch(Rectangle((0, ROOF - .25), 1.6, .25, fc="#e6e6e6", ec=INK, lw=1.2, hatch="..."))      # existing roof slab
 ax.add_patch(Rectangle((0, ROOF), .25, .35, fc="#e6e6e6", ec=INK, lw=1.2, hatch="..."))            # parapet
 ax.add_patch(Rectangle((-.04, ROOF + .35), .33, .04, fc="#888", ec=INK, lw=.8))                     # coping
-ax.add_patch(Polygon([(-.02, HIGH - .85), (-.02, HIGH - .35), (-.42, HIGH - .35), (-.42, HIGH - .43), (-.10, HIGH - .43),
-                      (-.10, HIGH - .85)], fc=STEEL, ec=STEEL))                                          # beam sits on this leg                                      # steel angle bracket
-for y in (HIGH - .75, HIGH - .55):
+ax.add_patch(Polygon([(-.02, HIGH - .69), (-.02, HIGH - .19), (-.42, HIGH - .19), (-.42, HIGH - .27), (-.10, HIGH - .27),
+                      (-.10, HIGH - .69)], fc=STEEL, ec=STEEL))                                          # beam sits on this leg                                      # steel angle bracket
+for y in (HIGH - .6, HIGH - .4):
     ax.plot([-.02, .22], [y, y], color=STEEL, lw=1.4, ls=(0, (3, 1.5)))                               # chemical anchors M16
-xb, slope = -.03, (HIGH - LOW) / 29.5
+xb, slope = -.03, (HIGH - LOW) / 8.5
 ax.add_patch(Polygon([(-1.6, HIGH - 1.6 * slope + .05), (xb, HIGH + .05), (xb, HIGH + .05 - BEAM), (-1.6, HIGH - 1.6 * slope + .05 - BEAM)],
                      fc=WOOD, ec=INK, lw=1))                                                          # glulam beam 190x240
 for x in (-1.35, -.75):                                                                                # purlins 100x120
@@ -102,9 +116,10 @@ ax.add_patch(Circle((-.02, py(-.02) + .02), .025, fc="#111"))                   
 notes = [((.15, 5.4), (1.0, 5.4), "קיר בטון קיים"), ((1.2, ROOF - .12), (1.0, ROOF - .7), "גג קיים"),
          ((.12, ROOF + .39), (1.0, ROOF + .55), "קופינג קיים"), ((0, ROOF + .2), (1.0, ROOF + .15), "פח איטום מתחת לקופינג"),
          ((-.75, py(-.75) + .02), (-2.5, 7.75), "פוליקרבונט 16 מ\"מ על מרישי עץ"),
-         ((-1.0, HIGH - .2), (-2.5, 7.3), "קורת עץ למינציה 190/400"),
-         ((-.06, HIGH - .8), (-2.5, 5.7), "זווית פלדה מעוגנת לקיר\nבברגים כימיים M16"),
-         ]
+         ((-1.0, HIGH - .2), (-2.5, 7.3), "קורת עץ למינציה 190/240"),
+         ((-.06, HIGH - .6), (1.0, 6.0), "זווית פלדה מעוגנת לקיר\nבברגים כימיים M16"),
+         ((-1.2, HIGH - .75), (-2.5, 5.3), "כבל פלדה Ø30")]
+ax.plot([-1.6, -.12], [HIGH - 1.6 * slope + .05 - BEAM - .55, HIGH - .25], color="#555", lw=1.6)   # Ø30 cable to the bracket
 for xy, at, s in notes:
     ax.annotate(s, xy=xy, xytext=at, fontsize=9, ha="left", va="center", arrowprops=dict(arrowstyle="-", lw=.6, color="#555"))
 ax.text(1.6, 8.25, "פרט 1 – חיבור הפרגולה לבניין 1:20", fontsize=13, ha="right")

@@ -12,10 +12,11 @@ from ezdxf.enums import TextEntityAlignment as TA
 HERE = Path(__file__).parent
 PX, X0, Y0 = 7.8, 283, 278
 M = lambda px, py: ((px - X0) / PX * 1000, (Y0 - py) / PX * 1000)     # image px -> mm
-LOW, HIGH, BEAM = 5600, 6950, 400
-COLS = [-2510, -5530, -8560, -11350, -14370, -17400, -20420, -23440, -26460]
+COL_TOP, LOW, HIGH, BEAM = 7300, 5600, 6950, 240
+COLS = [-8560, -17400, -26460]          # every third column row of the floor-1 plan (Urban Garden ~9 m truss spans)
 EDGE = -29500
-top = lambda x: HIGH + (HIGH - LOW) * x / -EDGE
+CABLE = [(0.03, 300), (.13, 600), (.32, 1050), (.51, 1200), (.69, 1030), (.88, 570), (.97, 100)]
+XS = [EDGE] + sorted(COLS) + [0]
 ROOF = (Y0 - 220) / PX * 1000
 
 doc = ezdxf.new("R2018", setup=True)
@@ -69,17 +70,28 @@ box(*M(1011, 252), *M(1141, 160), "S-EXIST")                                   #
 for py in (176, 200, 224):
     pl([M(1011, py), M(1141, py)], "S-EXIST")
 
-# ------------------------------------------------ new pergola
+# ------------------------------------------------ new pergola (Urban Garden sawtooth system)
 for x in COLS:
-    box(x - 100, 0, x + 100, top(x) - BEAM, "S-COLUMN", (201, 150, 95))
-    box(x - 140, 0, x + 140, 350, "S-STEEL", (34, 34, 34))
-    box(x - 140, top(x) - BEAM - 450, x + 140, top(x) - BEAM, "S-STEEL", (34, 34, 34))
-    box(x - 100, top(x) - BEAM, x + 100, top(x), "S-BEAM")                      # cross beam (cut)
-pl([(EDGE, top(EDGE)), (0, HIGH), (0, HIGH - BEAM), (EDGE, top(EDGE) - BEAM)], "S-BEAM", True)   # main beam (seen)
-pl([(EDGE, top(EDGE) + 150), (0, HIGH + 150)], "S-ROOF")                        # polycarbonate
-pl([(EDGE, top(EDGE) + 170), (0, HIGH + 170)], "S-ROOF")
-box(EDGE - 300, top(EDGE) - 100, EDGE, top(EDGE) + 180, "S-STEEL")             # gutter
-box(-420, HIGH - 850, -20, HIGH - 350, "S-STEEL")                               # steel angle on the wall (detail 1)
+    box(x - 95, 0, x + 95, COL_TOP, "S-COLUMN", (201, 150, 95))                  # glulam blade column 190x1200
+    for y0, h in ((0, 350), (LOW - 450, 500), (HIGH - 300, 500)):
+        box(x - 140, y0, x + 140, y0 + h, "S-STEEL", (34, 34, 34))              # bolted steel plates
+for a, b in zip(XS, XS[1:]):
+    xa, xb = a + (95 if a in COLS else 0), b - (95 if b in COLS else 50)
+    lo = LOW if a in COLS else HIGH - (HIGH - LOW) * (b - a) / abs(COLS[1] - COLS[0])   # short cantilever at the far edge
+    top = lambda t: lo + (HIGH - lo) * t
+    pl([(xa, lo), (xb, HIGH), (xb, HIGH - BEAM), (xa, lo - BEAM)], "S-BEAM", True)         # sloping glulam 190x240
+    if a in COLS:
+        pts = [(xa, lo - BEAM - 50)] + [(xa + (xb - xa) * t, top(t) - BEAM - d) for t, d in CABLE] + [(xb, HIGH - BEAM - 50)]
+        pl(pts, "S-STEEL")                                                                   # Ø30 steel cable
+        for t, d in CABLE[1:-1]:
+            x = xa + (xb - xa) * t
+            box(x - 50, top(t) - BEAM - d, x + 50, top(t) - BEAM, "S-BEAM")                 # struts
+    for k in range(1, int((xb - xa) / 1000)):                                                # purlins @1.0 m
+        x = xa + k * 1000; t = (x - xa) / (xb - xa)
+        box(x - 50, top(t), x + 50, top(t) + 120, "S-BEAM")
+    pl([(xa + (300 if a in COLS else 0), lo + 140), (xb, HIGH + 140)], "S-ROOF")             # polycarbonate
+    box(xa, lo - 50, xa + 300, lo + 200, "S-STEEL")                                          # gutter at the low end
+box(-420, HIGH - BEAM - 450, -20, HIGH - BEAM, "S-STEEL")                                     # steel angle on the wall (detail 1)
 
 # ------------------------------------------------ nursery + people
 for x0 in (-28600, -25600, -22600, -19600, -16600):
@@ -100,7 +112,7 @@ for x in (-24000, -18000, -11400, -6000, -2300):
     pl([(x, 750), (x, 1470)], "S-PEOPLE"); pl([(x - 200, 0), (x, 750), (x + 200, 0)], "S-PEOPLE")
 
 # levels, dimensions, labels
-level(EDGE - 1500, top(EDGE), "+5.60"); level(1200, HIGH, "+6.95", left=False)
+level(EDGE - 1500, LOW, "+5.60"); level(1200, HIGH, "+6.95", left=False)
 level(EDGE - 1500, 0, "±0.00"); level(1200, ROOF, "+%.2f" % (ROOF / 1000), left=False)
 doc.dimstyles.new("S-250", dxfattribs={"dimtxt": 400, "dimtsz": 200, "dimexe": 200, "dimexo": 200, "dimgap": 100,
                                        "dimdec": 0, "dimlfac": 1, "dimtad": 1})
@@ -124,18 +136,19 @@ for b in ((0, 4600, 300, ROOF), (0, ROOF - 250, 1600, ROOF), (0, ROOF, 250, ROOF
     h = msp.add_hatch(dxfattribs={"layer": "S-EXIST-CUT"}); h.set_pattern_fill("AR-CONC", scale=4)
     h.paths.add_polyline_path([D(b[0], b[1]), D(b[2], b[1]), D(b[2], b[3]), D(b[0], b[3])], is_closed=True)
 dbox(-40, ROOF + 350, 290, ROOF + 390, "S-STEEL", (120, 120, 120))                                  # coping
-pl([D(-20, HIGH - 850), D(-20, HIGH - 350), D(-420, HIGH - 350), D(-420, HIGH - 430), D(-100, HIGH - 430), D(-100, HIGH - 850)], "S-STEEL", True)
-for y in (HIGH - 750, HIGH - 550):
+pl([D(-20, HIGH - 690), D(-20, HIGH - 190), D(-420, HIGH - 190), D(-420, HIGH - 270), D(-100, HIGH - 270), D(-100, HIGH - 690)], "S-STEEL", True)
+for y in (HIGH - 600, HIGH - 400):
     pl([D(-20, y), D(220, y)], "S-STEEL")                                                             # M16 chemical anchors
-sl = (HIGH - LOW) / 29500
+sl = (HIGH - LOW) / 8500
+pl([D(-1600, HIGH - 1600 * sl - BEAM - 500), D(-120, HIGH - 250)], "S-STEEL")   # Ø30 cable to the bracket
 pl([D(-1600, HIGH + 50 - 1600 * sl), D(-30, HIGH + 50), D(-30, HIGH + 50 - BEAM), D(-1600, HIGH + 50 - BEAM - 1600 * sl)], "S-BEAM", True)
 for x in (-1350, -750):
     y = HIGH + 50 + (x + 30) * sl; dbox(x - 50, y, x + 50, y + 120, "S-BEAM")                         # purlins
 py = lambda x: HIGH + 170 + (x + 30) * sl
 pl([D(-1600, py(-1600)), D(-20, py(-20))], "S-ROOF")
 pl([D(-20, py(-20)), D(-20, ROOF + 300), D(0, ROOF + 300), D(0, ROOF + 370)], "S-STEEL")             # flashing under the coping
-for (x, y), s in (((150, 5300), "קיר בטון קיים"), ((900, ROOF + 150), "גג קיים"), ((-900, HIGH + 450), "פוליקרבונט 16 מ\"מ על מרישי עץ"),
-                  ((-900, HIGH - 700), "קורת עץ למינציה 190/400"), ((-1500, HIGH - 1150), "זווית פלדה + ברגים כימיים M16"),
+for (x, y), s in (((1000, 5300), "קיר בטון קיים"), ((900, ROOF + 150), "גג קיים"), ((-900, HIGH + 450), "פוליקרבונט 16 מ\"מ על מרישי עץ"),
+                  ((-900, HIGH - 700), "קורת עץ למינציה 190/240"), ((-1500, HIGH - 1150), "כבל פלדה Ø30"), ((900, HIGH - 700), "זווית פלדה + ברגים כימיים M16"),
                   ((700, ROOF + 600), "פח איטום מתחת לקופינג")):
     txt(D(x, y), s, 70)
 txt(D(0, ROOF + 900), "פרט 1 – חיבור הפרגולה לבניין 1:20", 120)
