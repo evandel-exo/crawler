@@ -27,6 +27,8 @@ ARTERIES = {
     "דרך המוביל": [(765, 690), (765, 1150), (775, 1390)],
     "כביש 55": [(650, 1565), (780, 1390), (1000, 1272), (1480, 1060)],
 }
+WALK_R = 300                      # 400 m walk / detour factor 1.33
+NEW_STOP_PX = (763, 1076)          # proposed stop: Derech HaMovil / Emek Ayalon
 MAIN_STREETS = ("בן יהודה", "דרך הפועל", "דרך אלי הורוביץ", "דרך המוביל", "לוי אשכול")
 
 
@@ -101,9 +103,18 @@ def main(gtfs, base16, base14):
         rows.append(s)
     served = [s for s in rows if s["n_day"]]
 
-    cov_all = unary_union([Point(s["xy"]).buffer(400, 64) for s in served]).intersection(area)
-    cov_main = unary_union([Point(s["xy"]).buffer(400, 64) for s in served if s["main"]]).intersection(area)
+    cov = lambda ss, r=400: unary_union([Point(s["xy"]).buffer(r, 64) for s in ss]).intersection(area)
+    cov_all, cov_main = cov(served), cov([s for s in served if s["main"]])
+    # walking reality: curved streets and cul-de-sacs add ~1/3 to the straight-line distance (detour factor ~1.33),
+    # so a real 400 m walk reaches only ~300 m "as the crow flies"
+    walk = WALK_R
+    # proposal: frequent line on HaMovil - new stop at Emek Ayalon + reactivating the 6 idle stops
+    new_stop = {"xy": m(*px2ll(*NEW_STOP_PX)), "main": True}
+    prop = served + [s for s in rows if not s["n_day"]] + [new_stop]
     res = dict(
+        walk_r=walk,
+        cov_all_walk_m2=cov(served, walk).area, cov_main_walk_m2=cov([s for s in served if s["main"]], walk).area,
+        cov_prop_m2=cov(prop).area, cov_prop_walk_m2=cov(prop, walk).area,
         area_m2=area.area, cov_all_m2=cov_all.area, cov_main_m2=cov_main.area,
         pct_all=100 * cov_all.area / area.area, pct_main=100 * cov_main.area / area.area,
         uncovered_main_m2=area.area - cov_main.area,
@@ -112,14 +123,14 @@ def main(gtfs, base16, base14):
                     headway=round(s["hw"], 1) if s["hw"] else None)
                for s in sorted(rows, key=lambda s: (-s["n_day"], s["stop_name"]))])
     (OUT / "results.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
-    maps(area, served, cov_all, cov_main, base16, base14)
+    maps(area, served, cov_all, cov_main, base16, base14, prop=(prop, cov(prop, walk), cov(served, walk)))
     # self-checks: coverage can't exceed the area; main-street coverage is a subset
     assert cov_main.area <= cov_all.area + 1 <= area.area + 1
     print(json.dumps({k: round(v) for k, v in res.items() if k != "stops"}, ensure_ascii=False),
           len(rows), "stops,", len(served), "served")
 
 
-def maps(area, served, cov_all, cov_main, base16, base14):
+def maps(area, served, cov_all, cov_main, base16, base14, prop=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -188,6 +199,28 @@ def maps(area, served, cov_all, cov_main, base16, base14):
     stops_layer(ax, [s for s in served if s["main"]])
     legend(ax, [Patch(fc="#e66101", alpha=0.3, label=H("כיסוי מתחנות על צירים ראשיים")), L2([], [], color="#c51b7d", lw=4, label="ציר ראשי"), Patch(fill=False, ls="--", label=H("גבול השכונה"))])
     fig.savefig(OUT / "img" / "coverage-main.png", dpi=150); plt.close(fig)
+
+    # proposal map: walk-adjusted coverage today vs. with the HaMovil line
+    pstops, pcov, wcov = prop
+    fig, ax = base()
+    for p in geom_px(pcov):
+        ax.add_patch(MP(p, fc="#1a9641", alpha=0.25, ec="#1a9641"))
+    for p in geom_px(wcov):
+        ax.add_patch(MP(p, fc="none", ec="#2b83ba", lw=1.5, ls=":"))
+    xs, ys = zip(*ARTERIES["דרך המוביל"]); ax.plot(xs, ys, color="#1a9641", lw=6, alpha=0.8)
+    for s in pstops:
+        px, py = to_px(*s["xy"])
+        new = "stop_code" not in s
+        idle = not new and not s["n_day"]
+        ax.plot(px, py, "*" if new else "o", ms=18 if new else 7,
+                mfc="#ffd700" if new else ("white" if idle else "#555"), mec="black", mew=1)
+    ax.legend(handles=[L2([], [], color="#1a9641", lw=5, label="קו תכוף מוצע בדרך המוביל"),
+                       L2([], [], marker="*", ls="", ms=14, mfc="#ffd700", mec="k", label="תחנה חדשה: המוביל / עמק איילון"),
+                       L2([], [], marker="o", ls="", mfc="white", mec="k", label="תחנה קיימת שתופעל מחדש"),
+                       Patch(fc="#1a9641", alpha=0.3, label="כיסוי אחרי ההתערבות (300 מ' הליכה בפועל)"),
+                       Patch(fc="none", ec="#2b83ba", ls=":", label="כיסוי היום (300 מ' הליכה בפועל)"),
+                       Patch(fill=False, ls="--", label="גבול השכונה")], loc="upper left", fontsize=9, framealpha=0.9)
+    fig.savefig(OUT / "img" / "proposal.png", dpi=150); plt.close(fig)
 
     # context map (z14): mark the neighbourhood
     im14 = Image.open(base14)
