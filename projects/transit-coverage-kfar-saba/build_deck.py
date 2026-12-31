@@ -52,7 +52,6 @@ def slide(title, sub=None):
         text(s, Inches(0.5), Inches(0.95), Inches(12.3), Inches(0.5), [sub], 15, color=ACCENT)
     bar = s.shapes.add_shape(1, Inches(0.5), Inches(1.45), Inches(12.33), Emu(28000))
     bar.fill.solid(); bar.fill.fore_color.rgb = ACCENT; bar.line.fill.background()
-    text(s, Inches(0.3), Inches(7.05), Inches(1), Inches(0.4), [str(N[0])], 11, color=MUTED, align=PP_ALIGN.LEFT)
     text(s, Inches(6), Inches(7.05), Inches(7), Inches(0.4), ["תחבורה והעיר – תרגיל 4 | כפר סבא הירוקה"], 11, color=MUTED)
     return s
 
